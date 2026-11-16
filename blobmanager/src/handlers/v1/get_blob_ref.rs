@@ -74,7 +74,6 @@ struct BlobSourceFinder<'a> {
 
     known_blobs: HashSet<uuid::Uuid>,
     operations: Vec<proto::manager::BlobOperation>,
-    after_first_resolve: bool,
 }
 
 impl<'a> BlobSourceFinder<'a> {
@@ -89,7 +88,6 @@ impl<'a> BlobSourceFinder<'a> {
             main_blob,
             known_blobs,
             operations: Vec::new(),
-            after_first_resolve: false,
         }
     }
 
@@ -156,15 +154,18 @@ impl<'a> BlobSourceFinder<'a> {
         Ok(res)
     }
 
-    async fn find_slices_superset(&mut self) -> Result<HashSet<uuid::Uuid>, Response> {
+    async fn find_slices_superset(
+        &mut self,
+        pending: &HashSet<uuid::Uuid>,
+    ) -> Result<HashSet<uuid::Uuid>, Response> {
         let res = sqlx::query!(
             "
             SELECT
                 src_blob_id, dst_blob_id, start
             FROM blob_slices
-            WHERE dst_blob_id = ANY($1) AND src_blob_id != ALL($1)
+            WHERE dst_blob_id = ANY($1)
             ",
-            self.known_blobs.iter().bind_iter() as _
+            pending.iter().bind_iter() as _
         )
         .fetch_all(self.db_pool)
         .await
@@ -199,17 +200,79 @@ impl<'a> BlobSourceFinder<'a> {
         Ok(new_ids)
     }
 
-    async fn resolve_blob(&mut self) -> Result<(), Response> {
-        loop {
-            let new_ids = self.find_slices_superset().await?;
-            // TODO: find subsets, transformers
+    async fn find_transforms(
+        &mut self,
+        pending: &HashSet<uuid::Uuid>,
+    ) -> Result<HashSet<uuid::Uuid>, Response> {
+        let rows = sqlx::query!(
+            r#"
+            SELECT
+                src_blob_id AS "src_blob_id!", dst_blob_id AS "dst_blob_id!",
+                blob_transforms.transform_type AS "transform_type!", is_reversible AS "is_reversible!",
+                (
+                    COALESCE(blob_transform_shared_parameters.parameters, '{}'::jsonb)
+                    || COALESCE(blob_transforms.parameters, '{}'::jsonb)
+                ) AS "parameters!"
+            FROM blob_transforms
+            LEFT JOIN blob_transform_shared_parameters ON blob_transform_shared_parameters.id = shared_parameter_id
+            WHERE dst_blob_id = ANY($1) OR (is_reversible AND src_blob_id = ANY($1))
+            "#,
+            pending.iter().bind_iter() as _
+        )
+        .fetch_all(self.db_pool)
+        .await
+        .map_err(|e| {
+            tracing::error!(err=?e, "FAILED_TO_QUERY_TRANSFORMS");
+            StatusCode::INTERNAL_SERVER_ERROR.into_response()
+        })?;
 
-            if new_ids.is_empty() {
-                break;
+        let mut new_ids = HashSet::new();
+        for row in rows {
+            let tag = proto::transform::TransformParametersTag::try_from(row.transform_type)
+                .map_err(|e| {
+                    tracing::error!(err=?e, "FAILED_TO_DECODE_TRANSFORM_TYPE");
+                    StatusCode::INTERNAL_SERVER_ERROR.into_response()
+                })?;
+            let transform = proto::transform::TransformParameters::try_from((tag, row.parameters))
+                .map_err(|e| {
+                    tracing::error!(err=?e, "FAILED_TO_DECODE_TRANSFORM_PARAMETERS");
+                    StatusCode::INTERNAL_SERVER_ERROR.into_response()
+                })?;
+
+            for (src, dst, is_reverse) in [
+                (row.src_blob_id, row.dst_blob_id, false),
+                (row.dst_blob_id, row.src_blob_id, true),
+            ] {
+                if !pending.contains(&dst) || (is_reverse && !row.is_reversible) {
+                    continue;
+                }
+                new_ids.insert(src);
+                self.operations.push(proto::manager::BlobOperation {
+                    src_blob_id: src.into(),
+                    dst_blob_id: dst.into(),
+                    operation: Some(proto::manager::blob_operation::Operation::Transform(
+                        proto::manager::BlobSourceTransform {
+                            transform: transform.clone(),
+                            is_reverse,
+                        },
+                    )),
+                });
             }
+        }
 
-            self.known_blobs.extend(new_ids);
-            self.after_first_resolve = true;
+        Ok(new_ids)
+    }
+
+    async fn resolve_blob(&mut self) -> Result<(), Response> {
+        let mut pending = self.known_blobs.clone();
+        while !pending.is_empty() {
+            let mut new_ids = self.find_slices_superset(&pending).await?;
+            new_ids.extend(self.find_transforms(&pending).await?);
+            // TODO: find subsets
+
+            // Resolve each blob once, while retaining every operation leading to it.
+            new_ids.retain(|id| self.known_blobs.insert(*id));
+            pending = new_ids;
         }
 
         Ok(())

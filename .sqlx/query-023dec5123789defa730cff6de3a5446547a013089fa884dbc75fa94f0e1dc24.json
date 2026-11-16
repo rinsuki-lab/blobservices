@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n            SELECT\n                src_blob_id, dst_blob_id, start\n            FROM blob_slices\n            WHERE dst_blob_id = ANY($1) AND src_blob_id != ALL($1)\n            ",
+  "query": "\n            SELECT\n                src_blob_id, dst_blob_id, start\n            FROM blob_slices\n            WHERE dst_blob_id = ANY($1)\n            ",
   "describe": {
     "columns": [
       {
@@ -48,5 +48,5 @@
       false
     ]
   },
-  "hash": "9b2d6b900de865626f9609598216b600acbd14c90d139be95377adcad11b765b"
+  "hash": "023dec5123789defa730cff6de3a5446547a013089fa884dbc75fa94f0e1dc24"
 }

@@ -1,0 +1,71 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT\n                src_blob_id AS \"src_blob_id!\", dst_blob_id AS \"dst_blob_id!\",\n                blob_transforms.transform_type AS \"transform_type!\", is_reversible AS \"is_reversible!\",\n                (\n                    COALESCE(blob_transform_shared_parameters.parameters, '{}'::jsonb)\n                    || COALESCE(blob_transforms.parameters, '{}'::jsonb)\n                ) AS \"parameters!\"\n            FROM blob_transforms\n            LEFT JOIN blob_transform_shared_parameters ON blob_transform_shared_parameters.id = shared_parameter_id\n            WHERE dst_blob_id = ANY($1) OR (is_reversible AND src_blob_id = ANY($1))\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "src_blob_id!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "blob_transforms",
+            "name": "src_blob_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "dst_blob_id!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "blob_transforms",
+            "name": "dst_blob_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "transform_type!",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "blob_transforms",
+            "name": "transform_type"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "is_reversible!",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "blob_transforms",
+            "name": "is_reversible"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "parameters!",
+        "type_info": "Jsonb",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      true,
+      true,
+      true,
+      true,
+      null
+    ]
+  },
+  "hash": "c9b207339adae245f7491aead49d4f0cb7ce695e2618fd328175febbd5929fa0"
+}
