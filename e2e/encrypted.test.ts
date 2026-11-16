@@ -24,7 +24,7 @@ test("simple-aes128-short", async ({request}) => {
     )
 
     await request.put(`${URLS.blobgateway}/v1/content/by-ref/${namespace}/${keyEncrypted}`, {
-        data: encryptedData,
+        data: Buffer.from(encryptedData),
         failOnStatusCode: true,
     })
 
