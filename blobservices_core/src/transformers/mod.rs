@@ -6,7 +6,7 @@ pub use aes_cbc::AesCbc;
 pub use error::TransformCreationError;
 
 use crate::proto::transform::transform_parameters::Transform;
-pub use traits::TransformerBase;
+pub use traits::{TransformerBase, TransformerCreateParameters};
 
 pub fn make_transformer_from_proto(
     transform: &Transform,

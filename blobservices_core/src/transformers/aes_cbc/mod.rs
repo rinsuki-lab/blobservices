@@ -1,4 +1,4 @@
-use std::marker::PhantomData;
+use std::{marker::PhantomData, ops::Range};
 
 use digest::{
     Key,
@@ -9,16 +9,22 @@ use digest::{
 
 use crate::{
     proto::transform::TransformAesCbcParameters,
-    transformers::{TransformCreationError, TransformerBase},
+    transformers::{
+        TransformCreationError, TransformerBase, TransformerCreateParameters, traits::Transformer,
+    },
 };
 
 struct IvSizeProxy<Size: ArraySize>(PhantomData<Size>);
 impl<S: ArraySize> IvSizeUser for IvSizeProxy<S> {
     type IvSize = S;
 }
+mod block_buffer;
+
+mod dec;
 
 type AesCbcIv = Iv<IvSizeProxy<U16>>;
 
+#[derive(Clone)]
 enum AesKey {
     Aes128(Key<aes::Aes128>),
     Aes192(Key<aes::Aes192>),
@@ -28,19 +34,15 @@ enum AesKey {
 pub struct AesCbc {
     key: AesKey,
     iv: Option<AesCbcIv>,
+    iv_prepended: bool,
     padding: crate::proto::transform::aes_cbc_padding::Padding,
 
     src_size: u64,
     dst_size: u64,
 }
 
-pub struct DecAesCbc {}
-pub struct EncAesCbc {}
-
 impl TransformerBase for AesCbc {
     type Config = TransformAesCbcParameters;
-    type StraightTransformer = DecAesCbc;
-    type ReversedTransformer = EncAesCbc;
 
     fn new(
         config: &TransformAesCbcParameters,
@@ -159,17 +161,24 @@ impl TransformerBase for AesCbc {
         Ok(AesCbc {
             key,
             iv,
+            iv_prepended: config.iv_prepended(),
             padding,
             src_size,
             dst_size,
         })
     }
 
-    fn straight(&self) -> DecAesCbc {
-        DecAesCbc {} // todo
+    fn straight(
+        &self,
+        parameters: TransformerCreateParameters,
+    ) -> (Range<u64>, Box<dyn Transformer>) {
+        dec::new_boxed_decaescbc(self, parameters)
     }
 
-    fn reversed(&self) -> Result<EncAesCbc, TransformCreationError> {
+    fn reversed(
+        &self,
+        parameters: TransformerCreateParameters,
+    ) -> Result<(Range<u64>, Box<dyn Transformer>), TransformCreationError> {
         if self.iv.is_none() {
             Err(TransformCreationError::WrongParameter {
                 key: "iv",
@@ -184,6 +193,6 @@ impl TransformerBase for AesCbc {
                 reason: "bytes are required when reversing",
             })?
         }
-        Ok(EncAesCbc {}) // todo
+        Err(TransformCreationError::NotImplemented)
     }
 }

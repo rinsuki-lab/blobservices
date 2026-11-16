@@ -21,6 +21,8 @@ axum = { workspace = true }
 nom = "8.0.0"
 serde_json = { workspace = true }
 aes = "0.9.3"
+cbc = "0.2.1"
+crypto-common = "0.2.2"
 
 [build-dependencies]
 pbjson-build = "0.9.0"
