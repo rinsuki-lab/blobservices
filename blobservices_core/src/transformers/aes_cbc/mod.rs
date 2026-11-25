@@ -9,9 +9,7 @@ use digest::{
 
 use crate::{
     proto::transform::TransformAesCbcParameters,
-    transformers::{
-        TransformCreationError, TransformerBase, TransformerCreateParameters, traits::Transformer,
-    },
+    transformers::{TransformCreationError, TransformerBase, traits::TransformBuilder},
 };
 
 struct IvSizeProxy<Size: ArraySize>(PhantomData<Size>);
@@ -168,17 +166,11 @@ impl TransformerBase for AesCbc {
         })
     }
 
-    fn straight(
-        &self,
-        parameters: TransformerCreateParameters,
-    ) -> (Range<u64>, Box<dyn Transformer>) {
-        dec::new_boxed_decaescbc(self, parameters)
+    fn straight(&self) -> Box<dyn TransformBuilder> {
+        dec::new_boxed_decaescbc(self)
     }
 
-    fn reversed(
-        &self,
-        parameters: TransformerCreateParameters,
-    ) -> Result<(Range<u64>, Box<dyn Transformer>), TransformCreationError> {
+    fn reversed(&self) -> Result<Box<dyn TransformBuilder>, TransformCreationError> {
         if self.iv.is_none() {
             Err(TransformCreationError::WrongParameter {
                 key: "iv",

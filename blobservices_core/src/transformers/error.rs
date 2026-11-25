@@ -7,6 +7,14 @@ pub enum TransformCreationError {
     WrongSize {
         reason: &'static str,
     },
+    WrongDstRange,
     NotReversible,
     NotImplemented,
+}
+
+#[derive(Debug)]
+pub enum TransformError {
+    SourceFailed,
+    DataCorrupted,
+    UnexpectedEof,
 }

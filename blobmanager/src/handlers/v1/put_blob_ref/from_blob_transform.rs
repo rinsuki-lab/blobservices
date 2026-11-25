@@ -7,7 +7,7 @@ use blobservices_core::{
         self,
         transform::{TransformShared, transform_parameters::Transform},
     },
-    transformers::{TransformerBase, TransformerCreateParameters, make_transformer_from_proto},
+    transformers::{TransformerBase, make_transformer_from_proto},
 };
 use uuid::Uuid;
 
@@ -47,11 +47,7 @@ pub async fn from_blob_transform(
         }
         .into_response()
     })?;
-    let is_reversible = base
-        .reversed(TransformerCreateParameters {
-            dst_range: 0..recipe.size,
-        })
-        .is_ok();
+    let is_reversible = base.reversed().is_ok();
 
     let blob_id = insert_new_blob(tx, recipe.size, recipe.hashes).await?;
 

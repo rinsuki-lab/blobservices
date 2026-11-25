@@ -1,6 +1,8 @@
 use std::ops::Range;
 
-use crate::transformers::TransformCreationError;
+use futures_core::stream::BoxStream;
+
+use super::{TransformCreationError, TransformError};
 
 pub trait TransformerBase {
     type Config;
@@ -13,22 +15,14 @@ pub trait TransformerBase {
     where
         Self: std::marker::Sized;
 
-    fn straight(
-        &self,
-        parameters: TransformerCreateParameters,
-    ) -> (Range<u64>, Box<dyn Transformer>);
-    fn reversed(
-        &self,
-        parameters: TransformerCreateParameters,
-    ) -> Result<(Range<u64>, Box<dyn Transformer>), TransformCreationError>;
+    fn straight(&self) -> Box<dyn TransformBuilder>;
+    fn reversed(&self) -> Result<Box<dyn TransformBuilder>, TransformCreationError>;
 }
 
-pub struct TransformerCreateParameters {
-    // 出力後に欲しいバイト範囲
-    pub dst_range: Range<u64>,
-}
+pub type TransformStream = BoxStream<'static, Result<bytes::Bytes, TransformError>>;
 
-pub trait Transformer {
-    fn push(&mut self, src: &[u8]) -> &[u8];
-    fn finish(self) -> Vec<u8>;
+pub trait TransformBuilder {
+    /// 変換後に欲しい範囲を指定し、変換前に入れるべき範囲を返す
+    fn set_dst_range(&mut self, range: Range<u64>) -> Result<Range<u64>, TransformCreationError>;
+    fn build(self: Box<Self>, upstream: TransformStream) -> TransformStream;
 }
