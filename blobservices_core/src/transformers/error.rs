@@ -11,10 +11,3 @@ pub enum TransformCreationError {
     NotReversible,
     NotImplemented,
 }
-
-#[derive(Debug)]
-pub enum TransformError {
-    SourceFailed,
-    DataCorrupted,
-    UnexpectedEof,
-}

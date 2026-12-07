@@ -2,7 +2,7 @@ use std::ops::Range;
 
 use futures_core::stream::BoxStream;
 
-use super::{TransformCreationError, TransformError};
+use super::TransformCreationError;
 
 pub trait TransformerBase {
     type Config;
@@ -19,7 +19,7 @@ pub trait TransformerBase {
     fn reversed(&self) -> Result<Box<dyn TransformBuilder>, TransformCreationError>;
 }
 
-pub type TransformStream = BoxStream<'static, Result<bytes::Bytes, TransformError>>;
+pub type TransformStream = BoxStream<'static, std::io::Result<bytes::Bytes>>;
 
 pub trait TransformBuilder {
     /// 変換後に欲しい範囲を指定し、変換前に入れるべき範囲を返す

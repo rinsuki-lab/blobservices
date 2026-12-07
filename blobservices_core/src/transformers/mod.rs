@@ -3,7 +3,7 @@ mod error;
 mod traits;
 
 pub use aes_cbc::AesCbc;
-pub use error::{TransformCreationError, TransformError};
+pub use error::TransformCreationError;
 pub use traits::TransformerBase;
 
 use crate::proto::transform::transform_parameters::Transform;
