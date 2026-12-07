@@ -1,6 +1,7 @@
 use std::ops::Range;
 
 use aes::{Aes128, Aes192, Aes256, cipher::KeySizeUser};
+use tokio_util::io::StreamReader;
 
 use crate::{
     proto::transform::aes_cbc_padding::Padding,
@@ -71,6 +72,7 @@ impl<Aes: aes::cipher::BlockCipherDecrypt + KeySizeUser> TransformBuilder
     }
 
     fn build(self: Box<Self>, upstream: TransformStream) -> TransformStream {
+        let reader = StreamReader::new(upstream);
         todo!()
     }
 }
