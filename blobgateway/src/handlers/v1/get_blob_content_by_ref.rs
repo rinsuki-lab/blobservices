@@ -1,4 +1,6 @@
-use std::collections::{HashMap, HashSet};
+mod read_candidates;
+
+use std::{io, ops::Range};
 
 use axum::{
     body::Body,
@@ -6,79 +8,12 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use blobservices_core::{parsers::http_content_range::ContentRange, proto};
+use futures::{StreamExt, TryStreamExt, stream};
 use hyper::{HeaderMap, header};
 use reqwest::StatusCode;
 
-use crate::{
-    NamespaceAndKey,
-    config::{Config, StoreServerConfig},
-    state::AppState,
-};
-
-struct ReadCandidate<'a> {
-    location: &'a proto::manager::BlobLocation,
-    config: &'a StoreServerConfig,
-    range: Option<ContentRange>,
-}
-
-fn find_read_candidates<'a>(
-    info: &'a proto::manager::GetBlobRefResponse,
-    config: &'a Config,
-) -> Vec<ReadCandidate<'a>> {
-    let blobs: HashMap<_, _> = std::iter::once(&info.blob)
-        .chain(&info.related_blobs)
-        .map(|blob| (blob.id.as_slice(), blob))
-        .collect();
-    let mut pending = vec![(&info.blob, 0)];
-    let mut visited = HashSet::new();
-    let mut candidates = Vec::new();
-
-    while let Some((blob, start)) = pending.pop() {
-        if !visited.insert((blob.id.as_slice(), start)) {
-            continue;
-        }
-
-        for location in info.locations.iter().filter(|l| l.blob_id == blob.id) {
-            let Some(store) = config.stores.get(&location.storage) else {
-                continue;
-            };
-            if store.can_read {
-                candidates.push(ReadCandidate {
-                    location,
-                    config: store,
-                    range: (blob.id != info.blob.id).then(|| ContentRange {
-                        start,
-                        end: start + info.blob.size - 1,
-                        entire_size: blob.size,
-                    }),
-                });
-            }
-        }
-
-        for operation in info
-            .operations
-            .iter()
-            .filter(|op| op.dst_blob_id == blob.id)
-        {
-            let Some(proto::manager::blob_operation::Operation::Slice(slice)) =
-                &operation.operation
-            else {
-                continue;
-            };
-            let dst_start = slice.dst_start();
-            let size = slice.size.unwrap_or(blob.size);
-            // This operation must cover the entire requested interval; joining pieces is separate.
-            if start < dst_start || start + info.blob.size > dst_start + size {
-                continue;
-            }
-            let source = blobs[operation.src_blob_id.as_slice()];
-            pending.push((source, slice.src_start() + (start - dst_start)));
-        }
-    }
-
-    candidates.sort_by_key(|candidate| candidate.config.priority);
-    candidates
-}
+use self::read_candidates::{ByteStream, ReadCandidate, find_read_candidates};
+use crate::{NamespaceAndKey, state::AppState};
 
 fn matches_content_range(headers: &HeaderMap, expected: &ContentRange) -> bool {
     headers
@@ -135,21 +70,75 @@ pub async fn head_blob_content_by_ref(
         .expect("should not fail to build empty body"))
 }
 
+/// Forward a window of the input, including when its boundaries split a chunk.
+fn stream_window(input: ByteStream, range: Range<u64>) -> ByteStream {
+    let remaining = range.end - range.start;
+    stream::try_unfold(
+        (input, range.start, remaining),
+        |(mut input, mut skip, remaining)| async move {
+            if remaining == 0 {
+                return Ok(None);
+            }
+            loop {
+                let chunk = input
+                    .try_next()
+                    .await?
+                    .ok_or(io::ErrorKind::UnexpectedEof)?;
+                let len = chunk.len() as u64;
+                if skip >= len {
+                    skip -= len;
+                    continue;
+                }
+                let take = remaining.min(len - skip);
+                let chunk = chunk.slice(skip as usize..(skip + take) as usize);
+                return Ok(Some((chunk, (input, 0, remaining - take))));
+            }
+        },
+    )
+    .boxed()
+}
+
+async fn read_candidate_body(
+    candidate: &ReadCandidate<'_>,
+    response: reqwest::Response,
+    blob_size: u64,
+) -> io::Result<Body> {
+    let stored_bytes = candidate
+        .range
+        .as_ref()
+        .map_or(blob_size, ContentRange::size);
+    let input = response.bytes_stream().map_err(io::Error::other).boxed();
+    let mut output = stream_window(input, 0..stored_bytes);
+    for step in &candidate.transforms {
+        let transformed = (step.build)(output)
+            .map_err(|err| io::Error::other(format!("failed to build transform: {err:?}")))?;
+        output = stream_window(transformed, step.keep.clone());
+    }
+
+    // Commit to this candidate only after the final stream produces data.
+    let first = output
+        .try_next()
+        .await?
+        .ok_or(io::ErrorKind::UnexpectedEof)?;
+    Ok(Body::from_stream(
+        stream::once(async { Ok(first) }).chain(output),
+    ))
+}
+
 pub async fn get_blob_content_by_ref(
     State(state): State<AppState>,
     Path(nk): Path<NamespaceAndKey>,
 ) -> Result<Response, Response> {
     let info = get_current_blob_info_by_ref(&state, &nk).await?;
-    let res = build_response_from_blob_info(&info);
+    let response = build_response_from_blob_info(&info);
 
     if info.blob.size == 0 {
         // 何もないならそのまま返してしまえばいいじゃない
-        return Ok(res
+        return Ok(response
             .body("".into())
             .expect("should not fail to build empty body"));
     }
 
-    let mut storage_res = None;
     for candidate in find_read_candidates(&info, &state.config) {
         let location = candidate.location;
         let mut url = candidate.config.url.clone();
@@ -194,18 +183,15 @@ pub async fn get_blob_content_by_ref(
             );
             continue;
         }
-        storage_res = Some(res);
-        break;
+        match read_candidate_body(&candidate, res, info.blob.size).await {
+            Ok(body) => return Ok(response.body(body).expect("FAILED_TO_BUILD_RES")),
+            Err(err) => {
+                tracing::warn!(?err, storage = location.storage, "FAILED_TO_READ_BLOB_BODY");
+            }
+        }
     }
-    let Some(storage_res) = storage_res else {
-        let blob_id = uuid::Uuid::from_slice(&info.blob.id).unwrap();
-        tracing::info!(blob_id=%blob_id, "FAILED_TO_GET_BLOB_NO_READABLE_PROVIDER");
-        return Err(StatusCode::SERVICE_UNAVAILABLE.into_response());
-    };
 
-    let res = res
-        .body(Body::from_stream(storage_res.bytes_stream()))
-        .expect("FAILED_TO_BUILD_RES");
-
-    Ok(res)
+    let blob_id = uuid::Uuid::from_slice(&info.blob.id).unwrap();
+    tracing::info!(blob_id=%blob_id, "FAILED_TO_GET_BLOB_NO_READABLE_PROVIDER");
+    Err(StatusCode::SERVICE_UNAVAILABLE.into_response())
 }
