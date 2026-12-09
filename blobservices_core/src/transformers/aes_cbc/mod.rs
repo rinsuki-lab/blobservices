@@ -1,26 +1,15 @@
-use std::{marker::PhantomData, ops::Range};
-
-use digest::{
-    Key,
-    array::ArraySize,
-    common::{Iv, IvSizeUser, KeySizeUser},
-    consts::{U16, U24, U32},
-};
+use crypto_common::{Iv, Key};
 
 use crate::{
     proto::transform::TransformAesCbcParameters,
     transformers::{TransformCreationError, TransformerBase, traits::TransformBuilder},
 };
 
-struct IvSizeProxy<Size: ArraySize>(PhantomData<Size>);
-impl<S: ArraySize> IvSizeUser for IvSizeProxy<S> {
-    type IvSize = S;
-}
 mod block_buffer;
 
 mod dec;
 
-type AesCbcIv = Iv<IvSizeProxy<U16>>;
+type AesCbcIv = Iv<cbc::Decryptor<aes::Aes128>>;
 
 #[derive(Clone)]
 enum AesKey {

@@ -23,11 +23,17 @@ serde_json = { workspace = true }
 aes = "0.9.3"
 cbc = "0.2.1"
 crypto-common = "0.2.2"
-async-stream = "0.3.6"
 bytes = "1.12.2"
 futures-core = "0.3.34"
 tokio-util = { version = "0.7.20", features = ["io"] }
+async-fn-stream = "0.3.2"
+tokio.workspace = true
+futures = "0.3.34"
 
 [build-dependencies]
 pbjson-build = "0.9.0"
 prost-build = "0.14.4"
+
+[dev-dependencies]
+hex-literal = "1.1.0"
+proptest = "1.12.0"
