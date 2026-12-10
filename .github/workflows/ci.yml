@@ -30,7 +30,7 @@ jobs:
         echo "$HOME/go/bin" >> $GITHUB_PATH
         echo "/home/linuxbrew/.linuxbrew/bin" >> $GITHUB_PATH
     - parallel:
-      - run: sudo apt-get install -y protobuf-compiler
+      - run: sudo apt-get update && apt-get install -y protobuf-compiler
       - run: go install github.com/pgplex/pgschema@v1.12.0
       - run: brew update && brew install sqlx-cli
       - run: rustup default ${{ matrix.rust }} && rustup component add rustfmt clippy && cargo fmt --check
