@@ -1,0 +1,22 @@
+name: Build Docker Image
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+      packages: write
+    uses: rinsuki-lab/build-multiarch-image/.github/workflows/build.yml@main
+    with:
+      image: ghcr.io/${{ github.repository }}
+      push: ${{ github.event_name != 'pull_request' }}
+      registry: ghcr.io
+    secrets:
+      docker_username: ${{ github.actor }}
+      docker_password: ${{ secrets.GITHUB_TOKEN }}
