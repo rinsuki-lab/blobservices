@@ -22,6 +22,15 @@ async fn main() {
 
     let state = state::AppStateInner::new().await;
 
+    if std::env::args().nth(1).as_deref() == Some("migrate") {
+        sqlx::migrate!()
+            .run(&state.db_pool)
+            .await
+            .expect("Failed to run database migrations");
+        tracing::info!("Database migrations completed");
+        return;
+    }
+
     let app = Router::new()
         .route("/", get(|| async { "Hello, world!" }))
         .route(

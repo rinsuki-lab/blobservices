@@ -65,6 +65,9 @@ flowchart LR
 blob のメタ情報 (サイズ、チェックサム、どのstoreにどのblobがあるかなど) を(PostgreSQLに)保持・提供している。
 blob のデータ本体には関わらない (ので帯域がそんなに太くないサーバーに置いても大丈夫)。
 
+`blobmanager migrate` でバイナリに埋め込まれた未適用のマイグレーションを実行し、サーバーを起動せずに終了する。
+接続先は通常起動と同じく `BLOBMANAGER_DATABASE_URL` (未設定なら `DATABASE_URL`) で指定する。
+
 ### blobstore_*
 
 blob のデータ本体を保持している (逆にメタデータなどは保存していない)。
