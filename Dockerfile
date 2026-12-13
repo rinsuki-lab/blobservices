@@ -1,11 +1,11 @@
 FROM rust:1.100.1-trixie as build
 
-WORKDIR /blobservices
-
 RUN \
     --mount=type=tmpfs,target=/var/cache/apt \
     --mount=type=tmpfs,target=/var/lib/apt \
     apt-get update && apt-get install -y protobuf-compiler
+
+WORKDIR /blobservices
 
 RUN \
     --mount=type=bind,src=blobgateway,dst=blobgateway \
