@@ -18,7 +18,7 @@ hyper = { workspace = true }
 hyper-util = { workspace = true }
 http-body-util = "0.1.4"
 futures = "0.3.32"
-hex = "0.4.3"
+hex = { workspace = true }
 hyper-tls = { workspace = true }
 aes = "0.9.3"
 cbc = "0.2.1"
