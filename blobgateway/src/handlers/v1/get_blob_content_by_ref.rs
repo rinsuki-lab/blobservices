@@ -1,13 +1,16 @@
 mod read_candidates;
 
-use std::{io, ops::Range};
+use std::{io, num::NonZeroU64, ops::Range};
 
 use axum::{
     body::Body,
     extract::{Path, State},
     response::{IntoResponse, Response},
 };
-use blobservices_core::{parsers::http_content_range::ContentRange, proto};
+use blobservices_core::{
+    parsers::{http_content_range::ContentRange, http_range::BytesRange},
+    proto,
+};
 use futures::{StreamExt, TryStreamExt, stream};
 use hyper::{HeaderMap, header};
 use reqwest::StatusCode;
@@ -40,23 +43,38 @@ async fn get_current_blob_info_by_ref(
         })
 }
 
-fn build_response_from_blob_info(
-    info: &proto::manager::GetBlobRefResponse,
-) -> axum::http::response::Builder {
-    let mut res = Response::builder().header(header::CONTENT_LENGTH, info.blob.size);
-
-    let etag = info
-        .blob
-        .hashes
+fn blob_etag(blob: &proto::manager::BlobInfo) -> Option<String> {
+    blob.hashes
         .md5
         .as_ref()
-        .map(|x| format!("\"{}\"", hex::encode(x)));
+        .map(|x| format!("\"{}\"", hex::encode(x)))
+}
 
+fn build_response(size: u64, etag: Option<String>) -> axum::http::response::Builder {
+    let mut res = Response::builder()
+        .header(header::ACCEPT_RANGES, "bytes")
+        .header(header::CONTENT_LENGTH, size);
     if let Some(etag) = etag {
-        res = res.header("ETag", etag);
+        res = res.header(header::ETAG, etag);
     }
-
     res
+}
+
+fn requested_range(headers: &HeaderMap, etag: Option<&str>) -> Option<BytesRange> {
+    let mut ranges = headers.get_all(header::RANGE).iter();
+    let value = ranges.next()?.to_str().ok()?;
+    // Only a single byte range is supported, including across header lines.
+    if ranges.next().is_some() {
+        return None;
+    }
+    // We have no Last-Modified, so only an exact strong ETag can match.
+    let mut validators = headers.get_all(header::IF_RANGE).iter();
+    if let Some(validator) = validators.next()
+        && (validators.next().is_some() || validator != etag?)
+    {
+        return None;
+    }
+    BytesRange::parse(value).ok().map(|(_, range)| range)
 }
 
 pub async fn head_blob_content_by_ref(
@@ -64,7 +82,7 @@ pub async fn head_blob_content_by_ref(
     Path(nk): Path<NamespaceAndKey>,
 ) -> Result<Response, Response> {
     let info = get_current_blob_info_by_ref(&state, &nk).await?;
-    let res = build_response_from_blob_info(&info);
+    let res = build_response(info.blob.size, blob_etag(&info.blob));
     Ok(res
         .body("".into())
         .expect("should not fail to build empty body"))
@@ -128,18 +146,35 @@ async fn read_candidate_body(
 pub async fn get_blob_content_by_ref(
     State(state): State<AppState>,
     Path(nk): Path<NamespaceAndKey>,
+    headers: HeaderMap,
 ) -> Result<Response, Response> {
     let info = get_current_blob_info_by_ref(&state, &nk).await?;
-    let response = build_response_from_blob_info(&info);
+    let size = info.blob.size;
+    let etag = blob_etag(&info.blob);
+    let (response, range) = if let Some(requested) = requested_range(&headers, etag.as_deref()) {
+        let Some(range) = NonZeroU64::new(size).and_then(|size| requested.normalize(size)) else {
+            return Err(build_response(0, etag)
+                .status(StatusCode::RANGE_NOT_SATISFIABLE)
+                .header(header::CONTENT_RANGE, format!("bytes */{size}"))
+                .body(Body::empty())
+                .unwrap());
+        };
+        let response = build_response(range.size(), etag)
+            .status(StatusCode::PARTIAL_CONTENT)
+            .header(header::CONTENT_RANGE, range.to_string());
+        (response, Some(range))
+    } else {
+        (build_response(size, etag), None)
+    };
 
-    if info.blob.size == 0 {
+    if size == 0 {
         // 何もないならそのまま返してしまえばいいじゃない
         return Ok(response
             .body("".into())
             .expect("should not fail to build empty body"));
     }
 
-    for candidate in find_read_candidates(&info, &state.config) {
+    for candidate in find_read_candidates(&info, &state.config, range.as_ref()) {
         let location = candidate.location;
         let mut url = candidate.config.url.clone();
         url.path_segments_mut()

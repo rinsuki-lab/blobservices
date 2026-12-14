@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test"
+import { expect, test, type APIRequestContext } from "@playwright/test"
 import { namespace, URLS } from "./shared"
 import { create, toJson } from "@bufbuild/protobuf"
 import { PutBlobRefRequestSchema } from "./gen/manager_pb"
@@ -10,10 +10,10 @@ const aesKey128 = new TextEncoder().encode("aes128examplekey")
 const aesKey192 = new TextEncoder().encode("aes-192-cbc__example-key")
 const iv = new TextEncoder().encode("aescbc-exampleiv")
 
-test("simple-aes128-short", async ({request}) => {
-    const keyEncrypted = "simple-aes128-enc"
-    const keyDecrypted = "simple-aes128-dec"
-    const rawData = new TextEncoder().encode(decryptedShortData)
+async function uploadAes128(request: APIRequestContext, key: string, data: string) {
+    const keyEncrypted = `${key}-enc`
+    const keyDecrypted = `${key}-dec`
+    const rawData = new TextEncoder().encode(data)
     const encryptedData = await crypto.subtle.encrypt(
         {
             name: "AES-CBC",
@@ -68,8 +68,20 @@ test("simple-aes128-short", async ({request}) => {
         failOnStatusCode: true,
     })
 
-    const downloadRes = await request.get(`${URLS.blobgateway}/v1/content/by-ref/${namespace}/${keyDecrypted}`, {
-        failOnStatusCode: true,
-    })
+    return `${URLS.blobgateway}/v1/content/by-ref/${namespace}/${keyDecrypted}`
+}
+
+test("simple-aes128-short", async ({request}) => {
+    const url = await uploadAes128(request, "simple-aes128", decryptedShortData)
+    const downloadRes = await request.get(url, { failOnStatusCode: true })
     expect(await downloadRes.text()).toStrictEqual(decryptedShortData)
+})
+
+test("unaligned range across AES-CBC blocks", async ({request}) => {
+    const url = await uploadAes128(request, "range-aes128", decryptedLongData)
+    const res = await request.get(url, { headers: { Range: "bytes=37-53" } })
+    expect(res.status()).toBe(206)
+    expect(res.headers()["content-range"]).toBe(`bytes 37-53/${decryptedLongData.length}`)
+    expect(res.headers()["content-length"]).toBe("17")
+    expect(await res.text()).toBe(decryptedLongData.slice(37, 54))
 })

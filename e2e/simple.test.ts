@@ -15,7 +15,18 @@ test("simple upload & download", async ({request}) => {
     const downloadRes = await request.get(`${URLS.blobgateway}/v1/content/by-ref/${namespace}/${key}`, {
         failOnStatusCode: true,
     })
+    expect(downloadRes.status()).toBe(200)
+    expect(downloadRes.headers()["accept-ranges"]).toBe("bytes")
     expect(await downloadRes.text()).toStrictEqual(data)
+})
+
+test("range on an empty blob", async ({request}) => {
+    const url = `${URLS.blobgateway}/v1/content/by-ref/${namespace}/empty`
+    await request.put(url, { data: Buffer.alloc(0), failOnStatusCode: true })
+    expect((await request.get(url)).status()).toBe(200)
+    const res = await request.get(url, { headers: { Range: "bytes=0-" } })
+    expect(res.status()).toBe(416)
+    expect(res.headers()["content-range"]).toBe("bytes */0")
 })
 
 test("from other ref", async ({request}) => {
@@ -127,4 +138,11 @@ test("nested slice", async ({request}) => {
     expect(downloadRes.status()).toBe(200)
     expect(downloadRes.headers()["content-length"]).toBe(String(data.length))
     expect(await downloadRes.text()).toStrictEqual(data)
+
+    const partial = await request.get(`${URLS.blobgateway}/v1/content/by-ref/${namespace}/${key}`, {
+        headers: { Range: "bytes=1-" },
+    })
+    expect(partial.status()).toBe(206)
+    expect(partial.headers()["content-range"]).toBe("bytes 1-1/2")
+    expect(await partial.text()).toBe(data.slice(1))
 })

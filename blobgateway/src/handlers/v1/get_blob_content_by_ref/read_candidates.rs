@@ -85,6 +85,7 @@ enum Visit<'a> {
 pub(super) fn find_read_candidates<'a>(
     info: &'a GetBlobRefResponse,
     config: &'a Config,
+    client_range: Option<&ContentRange>,
 ) -> Vec<ReadCandidate<'a>> {
     let blobs: HashMap<_, _> = std::iter::once(&info.blob)
         .chain(&info.related_blobs)
@@ -111,7 +112,7 @@ pub(super) fn find_read_candidates<'a>(
 
     let mut pending = vec![Visit::Enter {
         blob: &info.blob,
-        requested: 0..info.blob.size,
+        requested: client_range.map_or(0..info.blob.size, |range| range.start..range.end + 1),
         transform: None,
     }];
     let mut path = HashSet::new();
@@ -148,7 +149,7 @@ pub(super) fn find_read_candidates<'a>(
             candidates.push(ReadCandidate {
                 location,
                 config,
-                range: (id != info.blob.id).then(|| ContentRange {
+                range: (client_range.is_some() || id != info.blob.id).then(|| ContentRange {
                     start: requested.start,
                     end: requested.end - 1,
                     entire_size: blob.size,
