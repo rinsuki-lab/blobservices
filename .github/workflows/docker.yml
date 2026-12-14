@@ -12,7 +12,7 @@ jobs:
       id-token: write
       attestations: write
       packages: write
-    uses: rinsuki-lab/build-multiarch-image/.github/workflows/build.yml@main
+    uses: rinsuki-lab/build-multiarch-image/.github/workflows/build.yml@pythonize
     with:
       image: ghcr.io/${{ github.repository }}
       push: ${{ github.event_name != 'pull_request' }}
