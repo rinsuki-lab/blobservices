@@ -29,6 +29,7 @@ tokio-util = { version = "0.7.20", features = ["io"] }
 async-fn-stream = "0.3.2"
 tokio.workspace = true
 futures = "0.3.34"
+pbjson-types = "0.9.0"
 
 [build-dependencies]
 pbjson-build = "0.9.0"

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        SELECT blobs.*\n        FROM blob_references\n        INNER JOIN blob_reference_revisions\n            ON blob_reference_revisions.id = blob_references.current_revision_id\n        INNER JOIN blobs ON blobs.id = blob_reference_revisions.blob_id\n        WHERE namespace = $1 AND key = $2\n        LIMIT 1\n        ",
+  "query": "\n        SELECT blobs.*,\n            blob_reference_revisions.attributes AS \"attributes: Json<proto::Struct>\",\n            blob_reference_revisions.metadata AS \"metadata: Json<proto::Struct>\"\n        FROM blob_references\n        INNER JOIN blob_reference_revisions\n            ON blob_reference_revisions.id = blob_references.current_revision_id\n        INNER JOIN blobs ON blobs.id = blob_reference_revisions.blob_id\n        WHERE namespace = $1 AND key = $2\n        LIMIT 1\n        ",
   "describe": {
     "columns": [
       {
@@ -145,6 +145,28 @@
             "name": "cs_blake2sp"
           }
         }
+      },
+      {
+        "ordinal": 13,
+        "name": "attributes: Json<proto::Struct>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "blob_reference_revisions",
+            "name": "attributes"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "metadata: Json<proto::Struct>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "blob_reference_revisions",
+            "name": "metadata"
+          }
+        }
       }
     ],
     "parameters": {
@@ -166,8 +188,10 @@
       true,
       true,
       true,
+      true,
+      true,
       true
     ]
   },
-  "hash": "57b244637638ca924812280432f0c001980cb0ce493265d1a69f90a15fe72b7d"
+  "hash": "606cb71fe1a53436c3f89d2499b1754454ee04842b2e5cb8e9700acf5a36dd1a"
 }

@@ -68,6 +68,8 @@ pub async fn put_blob_content_by_ref(
                         },
                     ),
                 ),
+                attributes: None,
+                metadata: None,
             },
         )
         .await

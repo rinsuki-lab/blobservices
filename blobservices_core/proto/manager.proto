@@ -4,6 +4,7 @@ package blobservices.manager;
 
 import "core.proto";
 import "transform.proto";
+import "google/protobuf/struct.proto";
 
 message BlobInfo {
     required bytes id = 1;
@@ -48,6 +49,9 @@ message GetBlobRefResponse {
     repeated BlobInfo related_blobs = 2;
     repeated BlobLocation locations = 3;
     repeated BlobOperation operations = 4;
+
+    optional google.protobuf.Struct attributes = 15;
+    optional google.protobuf.Struct metadata = 14;
 }
 
 message PutBlobRefRequest {
@@ -56,11 +60,14 @@ message PutBlobRefRequest {
         PutBlobRefWithBlobId unsafe_set_blob_id = 1;
         // 任意の storage/address を指定できるこれは unsafe (将来的に storage からの証明を付ける)
         PutBlobRefWithNewBlobInfo unsafe_new_blob = 2;
-        PutBlobRefFromOtherRef fromOtherRef = 3;
+        PutBlobRefFromOtherRef from_other_ref = 3;
         PutBlobRefFromSlice from_blob_slice = 4;
         PutBlobRefFromTransform from_blob_transform = 5;
         PutBlobRefFromConcat from_blob_concat = 6;
     }
+    // 未設定で前回を引き継ぎ、空mapで初期化
+    optional google.protobuf.Struct attributes = 15;
+    optional google.protobuf.Struct metadata = 14;
 }
 
 message PutBlobRefWithBlobId {

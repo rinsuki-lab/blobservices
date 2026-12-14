@@ -9,11 +9,16 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use blobservices_core::proto;
+use sqlx::types::Json;
 use uuid::Uuid;
 
 use shared::{insert_new_blob, insert_new_location};
 
 use crate::{NamespaceAndKey, extractors::RequestMessage, state::AppState};
+
+fn non_empty_map(value: proto::Struct) -> Option<Json<proto::Struct>> {
+    (!value.fields.is_empty()).then_some(Json(value))
+}
 
 pub async fn put_blob_ref(
     State(state): State<AppState>,
@@ -25,7 +30,7 @@ pub async fn put_blob_ref(
         StatusCode::INTERNAL_SERVER_ERROR.into_response()
     })?;
 
-    let blob_id = make_blob_from_content(&mut tx, body).await?;
+    let blob_id = make_blob_from_content(&mut tx, body.content).await?;
 
     tx.commit().await.map_err(|e| {
         tracing::error!(err=?e, "FAILED_TO_COMMIT_BLOB_TX");
@@ -40,13 +45,13 @@ pub async fn put_blob_ref(
     let new_reference_id = Uuid::now_v7();
     let revision_id = Uuid::now_v7();
 
-    let reference_id = sqlx::query!(
+    let reference = sqlx::query!(
         r#"
         INSERT INTO blob_references (id, namespace, key, current_revision_id)
         VALUES ($1, $2, $3, $4)
         ON CONFLICT (namespace, key) DO UPDATE
         SET current_revision_id = EXCLUDED.current_revision_id
-        RETURNING id
+        RETURNING id, OLD.current_revision_id AS "previous_revision_id?"
         "#,
         new_reference_id,
         nk.namespace,
@@ -58,17 +63,26 @@ pub async fn put_blob_ref(
     .map_err(|e| {
         tracing::error!(err = ?e, "FAILED_TO_UPSERT_BLOB_REF");
         StatusCode::INTERNAL_SERVER_ERROR.into_response()
-    })?
-    .id;
+    })?;
 
+    // 省略による引き継ぎと、空 map によるクリアを区別するため、指定の有無も渡す。
     sqlx::query!(
         r#"
-        INSERT INTO blob_reference_revisions (id, reference_id, blob_id)
-        VALUES ($1, $2, $3)
+        INSERT INTO blob_reference_revisions (id, reference_id, blob_id, attributes, metadata)
+        SELECT $1, $2, $3,
+            CASE WHEN $4 THEN $5 ELSE prev.attributes END,
+            CASE WHEN $6 THEN $7 ELSE prev.metadata END
+        FROM (VALUES ($8::uuid)) AS ref(previous_revision_id)
+        LEFT JOIN blob_reference_revisions AS prev ON prev.id = ref.previous_revision_id
         "#,
         revision_id,
-        reference_id,
-        blob_id
+        reference.id,
+        blob_id,
+        body.attributes.is_some(),
+        body.attributes.and_then(non_empty_map) as _,
+        body.metadata.is_some(),
+        body.metadata.and_then(non_empty_map) as _,
+        reference.previous_revision_id,
     )
     .execute(&mut *tx)
     .await
@@ -87,9 +101,9 @@ pub async fn put_blob_ref(
 
 async fn make_blob_from_content(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
-    request: proto::manager::PutBlobRefRequest,
+    content: Option<proto::manager::put_blob_ref_request::Content>,
 ) -> Result<Uuid, Response> {
-    let content = request.content.ok_or_else(|| {
+    let content = content.ok_or_else(|| {
         tracing::info!("MISSING_CONTENT");
         StatusCode::BAD_REQUEST.into_response()
     })?;
@@ -117,4 +131,17 @@ async fn make_blob_from_content(
             from_other_ref::from_other_ref(tx, recipe).await?
         }
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_empty_root_maps_become_null() {
+        assert_eq!(non_empty_map(proto::Struct::default()), None);
+
+        let nested: proto::Struct = serde_json::from_str(r#"{"nested":{}}"#).unwrap();
+        assert_eq!(non_empty_map(nested.clone()), Some(Json(nested)));
+    }
 }

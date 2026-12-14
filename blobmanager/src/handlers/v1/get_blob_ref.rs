@@ -6,7 +6,7 @@ use axum::{
     response::{IntoResponse as _, Response},
 };
 use blobservices_core::{extractors::ResponseFormat, proto};
-use sqlx::postgres::PgBindIterExt;
+use sqlx::{postgres::PgBindIterExt, types::Json};
 
 use crate::{NamespaceAndKey, state::AppState};
 
@@ -17,7 +17,9 @@ pub async fn get_blob_ref(
 ) -> Result<Response, Response> {
     let res = sqlx::query!(
         r#"
-        SELECT blobs.*
+        SELECT blobs.*,
+            blob_reference_revisions.attributes AS "attributes: Json<proto::Struct>",
+            blob_reference_revisions.metadata AS "metadata: Json<proto::Struct>"
         FROM blob_references
         INNER JOIN blob_reference_revisions
             ON blob_reference_revisions.id = blob_references.current_revision_id
@@ -63,6 +65,8 @@ pub async fn get_blob_ref(
         related_blobs: finder.find_related_blobs().await?,
         operations: finder.operations,
         blob: blob_info,
+        attributes: res.attributes.map(Json::into_inner),
+        metadata: res.metadata.map(Json::into_inner),
     };
 
     Ok(response_format.message_to_response(res))

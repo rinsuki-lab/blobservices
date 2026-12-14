@@ -14,7 +14,7 @@ pub(super) async fn from_blob_slice(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     recipe: proto::manager::PutBlobRefFromSlice,
 ) -> Result<Uuid, Response> {
-    let parent_id = Box::pin(make_blob_from_content(tx, *recipe.source)).await?;
+    let parent_id = Box::pin(make_blob_from_content(tx, recipe.source.content)).await?;
 
     // 完全に同じ部分を切り出しているblobがあったらそれを使い回す
     let res = sqlx::query!(

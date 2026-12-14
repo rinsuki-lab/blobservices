@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 import { create, toJson } from "@bufbuild/protobuf"
-import { PutBlobRefRequestSchema } from "./gen/manager_pb"
+import { type PutBlobRefRequest, PutBlobRefRequestSchema } from "./gen/manager_pb"
 import { namespace, URLS } from "./shared"
 
 test("simple upload & download", async ({request}) => {
@@ -56,6 +56,37 @@ test("from other ref", async ({request}) => {
         failOnStatusCode: true,
     })
     expect(await downloadRes.text()).toStrictEqual(data)
+})
+
+test("reference attributes and metadata are inherited, replaced and cleared independently", async ({request}) => {
+    const key = "ref-fields-source"
+    const url = `${URLS.blobmanager}/v1/refs/${namespace}/ref-fields`
+    await request.put(`${URLS.blobgateway}/v1/content/by-ref/${namespace}/${key}`, {
+        data: "hello, world!",
+        failOnStatusCode: true,
+    })
+
+    async function update(fields: Pick<PutBlobRefRequest, "attributes" | "metadata">) {
+        await request.put(url, {
+            data: toJson(PutBlobRefRequestSchema, create(PutBlobRefRequestSchema, {
+                content: { case: "fromOtherRef", value: { namespace, key } },
+                ...fields,
+            })),
+            failOnStatusCode: true,
+        })
+        const res = await request.get(url, { failOnStatusCode: true })
+        const { attributes, metadata } = await res.json()
+        return { attributes, metadata }
+    }
+
+    const attributes = { nested: {}, values: [null, true, 3, {}] }
+    const metadata = { label: "original" }
+    expect(await update({ attributes, metadata })).toStrictEqual({ attributes, metadata })
+    expect(await update({})).toStrictEqual({ attributes, metadata })
+    const replacement = { nested: {} }
+    expect(await update({ metadata: replacement })).toStrictEqual({ attributes, metadata: replacement })
+    expect(await update({ attributes: {} })).toStrictEqual({ attributes: undefined, metadata: replacement })
+    expect(await update({ metadata: {} })).toStrictEqual({ attributes: undefined, metadata: undefined })
 })
 
 test("slice", async ({request}) => {

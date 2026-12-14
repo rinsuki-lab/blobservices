@@ -1,3 +1,5 @@
+pub use pbjson_types::Struct;
+
 pub mod core {
     include!(concat!(env!("OUT_DIR"), "/blobservices.core.rs"));
     include!(concat!(env!("OUT_DIR"), "/blobservices.core.serde.rs"));

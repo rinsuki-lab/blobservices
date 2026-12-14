@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO blob_reference_revisions (id, reference_id, blob_id, attributes, metadata)\n        SELECT $1, $2, $3,\n            CASE WHEN $4 THEN $5 ELSE prev.attributes END,\n            CASE WHEN $6 THEN $7 ELSE prev.metadata END\n        FROM (VALUES ($8::uuid)) AS ref(previous_revision_id)\n        LEFT JOIN blob_reference_revisions AS prev ON prev.id = ref.previous_revision_id\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Bool",
+        "Jsonb",
+        "Bool",
+        "Jsonb",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a9046aeaece9732faa2f62143da5018090d2a0d8f41ee99f6adf1664e93396d7"
+}

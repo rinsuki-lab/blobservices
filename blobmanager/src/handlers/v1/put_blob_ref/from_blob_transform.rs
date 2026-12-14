@@ -20,7 +20,7 @@ pub async fn from_blob_transform(
     tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     recipe: proto::manager::PutBlobRefFromTransform,
 ) -> Result<Uuid, Response> {
-    let parent_id = Box::pin(make_blob_from_content(tx, *recipe.source)).await?;
+    let parent_id = Box::pin(make_blob_from_content(tx, recipe.source.content)).await?;
 
     let shared_transform = if let Some(shared) = recipe.transform.shared {
         Some(get_or_insert_shared_transform(tx, shared).await?)
