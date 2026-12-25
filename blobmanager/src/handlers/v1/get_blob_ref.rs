@@ -8,7 +8,7 @@ use axum::{
 use blobservices_core::{extractors::ResponseFormat, proto};
 use sqlx::{postgres::PgBindIterExt, types::Json};
 
-use crate::{NamespaceAndKey, state::AppState};
+use crate::{NamespaceAndKey, state::AppState, utils::query_blobs};
 
 pub async fn get_blob_ref(
     State(state): State<AppState>,
@@ -17,13 +17,12 @@ pub async fn get_blob_ref(
 ) -> Result<Response, Response> {
     let res = sqlx::query!(
         r#"
-        SELECT blobs.*,
+        SELECT blob_reference_revisions.blob_id,
             blob_reference_revisions.attributes AS "attributes: Json<proto::Struct>",
             blob_reference_revisions.metadata AS "metadata: Json<proto::Struct>"
         FROM blob_references
         INNER JOIN blob_reference_revisions
             ON blob_reference_revisions.id = blob_references.current_revision_id
-        INNER JOIN blobs ON blobs.id = blob_reference_revisions.blob_id
         WHERE namespace = $1 AND key = $2
         LIMIT 1
         "#,
@@ -40,31 +39,16 @@ pub async fn get_blob_ref(
         }
     })?;
 
-    let blob_info = proto::manager::BlobInfo {
-        id: res.id.as_bytes().to_vec(),
-        size: res.size as u64,
-        hashes: proto::core::BlobHashes {
-            crc32: res.cs_crc32.map(|hash| hash as u32),
-            crc32c: res.cs_crc32c.map(|hash| hash as u32),
-            xxh64: res.cs_xxh64.map(|hash| hash as u64),
-            md5: res.cs_md5,
-            sha1: res.cs_sha1,
-            sha256: res.cs_sha256,
-            sha256_dropbox: res.cs_sha256_dropbox,
-            sha512: res.cs_sha512,
-            sha3_256: res.cs_sha3_256,
-            sha3_512: res.cs_sha3_512,
-            blake2sp: res.cs_blake2sp,
-        },
-    };
-    let mut finder = BlobSourceFinder::new(&state.db_pool, (res.id, &blob_info));
+    let mut finder = BlobSourceFinder::new(&state.db_pool, res.blob_id);
     finder.resolve_blob().await?;
+    let mut blobs = query_blobs(&state.db_pool, &finder.known_blobs).await?;
+    let blob = blobs.remove(&res.blob_id).expect("main blob was requested");
 
     let res = proto::manager::GetBlobRefResponse {
         locations: finder.find_locations().await?,
-        related_blobs: finder.find_related_blobs().await?,
+        related_blobs: blobs.into_values().collect(),
         operations: finder.operations,
-        blob: blob_info,
+        blob,
         attributes: res.attributes.map(Json::into_inner),
         metadata: res.metadata.map(Json::into_inner),
     };
@@ -73,24 +57,16 @@ pub async fn get_blob_ref(
 }
 
 struct BlobSourceFinder<'a> {
-    db_pool: &'a sqlx::Pool<sqlx::Postgres>,
-    main_blob: (uuid::Uuid, &'a proto::manager::BlobInfo),
-
+    db_pool: &'a sqlx::PgPool,
     known_blobs: HashSet<uuid::Uuid>,
     operations: Vec<proto::manager::BlobOperation>,
 }
 
 impl<'a> BlobSourceFinder<'a> {
-    pub fn new(
-        db_pool: &'a sqlx::Pool<sqlx::Postgres>,
-        main_blob: (uuid::Uuid, &'a proto::manager::BlobInfo),
-    ) -> BlobSourceFinder<'a> {
-        let mut known_blobs = HashSet::with_capacity(1);
-        known_blobs.insert(main_blob.0);
-        BlobSourceFinder {
+    fn new(db_pool: &'a sqlx::PgPool, blob_id: uuid::Uuid) -> Self {
+        Self {
             db_pool,
-            main_blob,
-            known_blobs,
+            known_blobs: HashSet::from([blob_id]),
             operations: Vec::new(),
         }
     }
@@ -113,48 +89,6 @@ impl<'a> BlobSourceFinder<'a> {
             storage: l.storage_id,
         })
         .collect();
-        Ok(res)
-    }
-
-    async fn find_related_blobs(&self) -> Result<Vec<proto::manager::BlobInfo>, Response> {
-        let res = sqlx::query!(
-            r#"
-        SELECT blobs.*
-        FROM blobs
-        WHERE id = ANY($1) AND id != $2
-        "#,
-            self.known_blobs.iter().bind_iter() as _,
-            self.main_blob.0
-        )
-        .fetch_all(self.db_pool)
-        .await
-        .map_err(|e| match e {
-            sqlx::Error::RowNotFound => StatusCode::NOT_FOUND.into_response(),
-            _ => {
-                tracing::error!(err=?e, "FAILED_TO_QUERY_RELATED_BLOBS");
-                StatusCode::INTERNAL_SERVER_ERROR.into_response()
-            }
-        })?
-        .into_iter()
-        .map(|res| proto::manager::BlobInfo {
-            id: res.id.as_bytes().to_vec(),
-            size: res.size as u64,
-            hashes: proto::core::BlobHashes {
-                crc32: res.cs_crc32.map(|hash| hash as u32),
-                crc32c: res.cs_crc32c.map(|hash| hash as u32),
-                xxh64: res.cs_xxh64.map(|hash| hash as u64),
-                md5: res.cs_md5,
-                sha1: res.cs_sha1,
-                sha256: res.cs_sha256,
-                sha256_dropbox: res.cs_sha256_dropbox,
-                sha512: res.cs_sha512,
-                sha3_256: res.cs_sha3_256,
-                sha3_512: res.cs_sha3_512,
-                blake2sp: res.cs_blake2sp,
-            },
-        })
-        .collect();
-
         Ok(res)
     }
 

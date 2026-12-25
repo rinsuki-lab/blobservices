@@ -1,0 +1,53 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        SELECT blob_reference_revisions.blob_id,\n            blob_reference_revisions.attributes AS \"attributes: Json<proto::Struct>\",\n            blob_reference_revisions.metadata AS \"metadata: Json<proto::Struct>\"\n        FROM blob_references\n        INNER JOIN blob_reference_revisions\n            ON blob_reference_revisions.id = blob_references.current_revision_id\n        WHERE namespace = $1 AND key = $2\n        LIMIT 1\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "blob_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "blob_reference_revisions",
+            "name": "blob_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "attributes: Json<proto::Struct>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "blob_reference_revisions",
+            "name": "attributes"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "metadata: Json<proto::Struct>",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "blob_reference_revisions",
+            "name": "metadata"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "01dcc91d88ddeeac512cb7d86b0d2279d6f8270548269ba1f8f9d33fde0f4123"
+}
