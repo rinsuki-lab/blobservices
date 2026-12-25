@@ -54,6 +54,20 @@ message GetBlobRefResponse {
     optional google.protobuf.Struct metadata = 14;
 }
 
+message GetMultipleBlobRefResponseItem {
+    required string namespace = 1;
+    required string key = 2;
+    // 指定された blob の情報 (マージされた場合はマージ後)
+    required BlobInfo blob = 3;
+    optional google.protobuf.Struct attributes = 15;
+    optional google.protobuf.Struct metadata = 14;
+}
+
+message GetBlobRefsByPrefixResponse {
+    repeated GetMultipleBlobRefResponseItem refs = 1;
+    optional string next_page_token = 2;
+}
+
 message PutBlobRefRequest {
     oneof content {
         // 将来的に namespace/key でアクセス制御をかける予定なので、それをバイパスしてblobを直指定できるこれは unsafe
