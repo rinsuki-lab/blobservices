@@ -15,7 +15,7 @@ import type { JsonObject, Message } from "@bufbuild/protobuf";
  * Describes the file manager.proto.
  */
 export const file_manager: GenFile = /*@__PURE__*/
-  fileDesc("Cg1tYW5hZ2VyLnByb3RvEhRibG9ic2VydmljZXMubWFuYWdlciJTCghCbG9iSW5mbxIKCgJpZBgBIAIoDBIMCgRzaXplGAIgAigEEi0KBmhhc2hlcxgDIAIoCzIdLmJsb2JzZXJ2aWNlcy5jb3JlLkJsb2JIYXNoZXMiQQoMQmxvYkxvY2F0aW9uEg8KB2Jsb2JfaWQYASACKAwSDwoHc3RvcmFnZRgCIAIoCRIPCgdhZGRyZXNzGAMgAigJImkKE0Jsb2JTb3VyY2VUcmFuc2Zvcm0SPgoJdHJhbnNmb3JtGAEgAigLMisuYmxvYnNlcnZpY2VzLnRyYW5zZm9ybS5UcmFuc2Zvcm1QYXJhbWV0ZXJzEhIKCmlzX3JldmVyc2UYAiACKAgiUQoPQmxvYlNvdXJjZVNsaWNlEhQKCXNyY19zdGFydBgCIAEoBDoBMBIUCglkc3Rfc3RhcnQYAyABKAQ6ATASDAoEc2l6ZRgEIAEoBEoECAEQAiK+AQoNQmxvYk9wZXJhdGlvbhITCgtzcmNfYmxvYl9pZBgBIAIoDBITCgtkc3RfYmxvYl9pZBgCIAIoDBI+Cgl0cmFuc2Zvcm0YAyABKAsyKS5ibG9ic2VydmljZXMubWFuYWdlci5CbG9iU291cmNlVHJhbnNmb3JtSAASNgoFc2xpY2UYBCABKAsyJS5ibG9ic2VydmljZXMubWFuYWdlci5CbG9iU291cmNlU2xpY2VIAEILCglvcGVyYXRpb24iwQIKEkdldEJsb2JSZWZSZXNwb25zZRIsCgRibG9iGAEgAigLMh4uYmxvYnNlcnZpY2VzLm1hbmFnZXIuQmxvYkluZm8SNQoNcmVsYXRlZF9ibG9icxgCIAMoCzIeLmJsb2JzZXJ2aWNlcy5tYW5hZ2VyLkJsb2JJbmZvEjUKCWxvY2F0aW9ucxgDIAMoCzIiLmJsb2JzZXJ2aWNlcy5tYW5hZ2VyLkJsb2JMb2NhdGlvbhI3CgpvcGVyYXRpb25zGAQgAygLMiMuYmxvYnNlcnZpY2VzLm1hbmFnZXIuQmxvYk9wZXJhdGlvbhIrCgphdHRyaWJ1dGVzGA8gASgLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdBIpCghtZXRhZGF0YRgOIAEoCzIXLmdvb2dsZS5wcm90b2J1Zi5TdHJ1Y3QisAQKEVB1dEJsb2JSZWZSZXF1ZXN0EkgKEnVuc2FmZV9zZXRfYmxvYl9pZBgBIAEoCzIqLmJsb2JzZXJ2aWNlcy5tYW5hZ2VyLlB1dEJsb2JSZWZXaXRoQmxvYklkSAASSgoPdW5zYWZlX25ld19ibG9iGAIgASgLMi8uYmxvYnNlcnZpY2VzLm1hbmFnZXIuUHV0QmxvYlJlZldpdGhOZXdCbG9iSW5mb0gAEkYKDmZyb21fb3RoZXJfcmVmGAMgASgLMiwuYmxvYnNlcnZpY2VzLm1hbmFnZXIuUHV0QmxvYlJlZkZyb21PdGhlclJlZkgAEkQKD2Zyb21fYmxvYl9zbGljZRgEIAEoCzIpLmJsb2JzZXJ2aWNlcy5tYW5hZ2VyLlB1dEJsb2JSZWZGcm9tU2xpY2VIABJMChNmcm9tX2Jsb2JfdHJhbnNmb3JtGAUgASgLMi0uYmxvYnNlcnZpY2VzLm1hbmFnZXIuUHV0QmxvYlJlZkZyb21UcmFuc2Zvcm1IABJGChBmcm9tX2Jsb2JfY29uY2F0GAYgASgLMiouYmxvYnNlcnZpY2VzLm1hbmFnZXIuUHV0QmxvYlJlZkZyb21Db25jYXRIABIrCgphdHRyaWJ1dGVzGA8gASgLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdBIpCghtZXRhZGF0YRgOIAEoCzIXLmdvb2dsZS5wcm90b2J1Zi5TdHJ1Y3RCCQoHY29udGVudCInChRQdXRCbG9iUmVmV2l0aEJsb2JJZBIPCgdibG9iX2lkGAEgAigMInoKGVB1dEJsb2JSZWZXaXRoTmV3QmxvYkluZm8SDAoEc2l6ZRgCIAIoBBItCgZoYXNoZXMYAyACKAsyHS5ibG9ic2VydmljZXMuY29yZS5CbG9iSGFzaGVzEg8KB3N0b3JhZ2UYBCACKAkSDwoHYWRkcmVzcxgFIAIoCSJSChZQdXRCbG9iUmVmRnJvbU90aGVyUmVmEhgKEGV4cGVjdGVkX2Jsb2JfaWQYASABKAwSEQoJbmFtZXNwYWNlGAIgAigJEgsKA2tleRgDIAIoCSKaAQoTUHV0QmxvYlJlZkZyb21TbGljZRI3CgZzb3VyY2UYASACKAsyJy5ibG9ic2VydmljZXMubWFuYWdlci5QdXRCbG9iUmVmUmVxdWVzdBINCgVzdGFydBgCIAIoBBIMCgRzaXplGAMgAigEEi0KBmhhc2hlcxgEIAIoCzIdLmJsb2JzZXJ2aWNlcy5jb3JlLkJsb2JIYXNoZXMixQEKF1B1dEJsb2JSZWZGcm9tVHJhbnNmb3JtEjcKBnNvdXJjZRgBIAIoCzInLmJsb2JzZXJ2aWNlcy5tYW5hZ2VyLlB1dEJsb2JSZWZSZXF1ZXN0EjQKCXRyYW5zZm9ybRgCIAIoCzIhLmJsb2JzZXJ2aWNlcy50cmFuc2Zvcm0uVHJhbnNmb3JtEgwKBHNpemUYAyACKAQSLQoGaGFzaGVzGAQgAigLMh0uYmxvYnNlcnZpY2VzLmNvcmUuQmxvYkhhc2hlcyJ/ChRQdXRCbG9iUmVmRnJvbUNvbmNhdBI4Cgdzb3VyY2VzGAEgAygLMicuYmxvYnNlcnZpY2VzLm1hbmFnZXIuUHV0QmxvYlJlZlJlcXVlc3QSLQoGaGFzaGVzGAMgAigLMh0uYmxvYnNlcnZpY2VzLmNvcmUuQmxvYkhhc2hlcw", [file_core, file_transform, file_google_protobuf_struct]);
+  fileDesc("Cg1tYW5hZ2VyLnByb3RvEhRibG9ic2VydmljZXMubWFuYWdlciJTCghCbG9iSW5mbxIKCgJpZBgBIAIoDBIMCgRzaXplGAIgAigEEi0KBmhhc2hlcxgDIAIoCzIdLmJsb2JzZXJ2aWNlcy5jb3JlLkJsb2JIYXNoZXMiQQoMQmxvYkxvY2F0aW9uEg8KB2Jsb2JfaWQYASACKAwSDwoHc3RvcmFnZRgCIAIoCRIPCgdhZGRyZXNzGAMgAigJImkKE0Jsb2JTb3VyY2VUcmFuc2Zvcm0SPgoJdHJhbnNmb3JtGAEgAigLMisuYmxvYnNlcnZpY2VzLnRyYW5zZm9ybS5UcmFuc2Zvcm1QYXJhbWV0ZXJzEhIKCmlzX3JldmVyc2UYAiACKAgiUQoPQmxvYlNvdXJjZVNsaWNlEhQKCXNyY19zdGFydBgCIAEoBDoBMBIUCglkc3Rfc3RhcnQYAyABKAQ6ATASDAoEc2l6ZRgEIAEoBEoECAEQAiK+AQoNQmxvYk9wZXJhdGlvbhITCgtzcmNfYmxvYl9pZBgBIAIoDBITCgtkc3RfYmxvYl9pZBgCIAIoDBI+Cgl0cmFuc2Zvcm0YAyABKAsyKS5ibG9ic2VydmljZXMubWFuYWdlci5CbG9iU291cmNlVHJhbnNmb3JtSAASNgoFc2xpY2UYBCABKAsyJS5ibG9ic2VydmljZXMubWFuYWdlci5CbG9iU291cmNlU2xpY2VIAEILCglvcGVyYXRpb24iwQIKEkdldEJsb2JSZWZSZXNwb25zZRIsCgRibG9iGAEgAigLMh4uYmxvYnNlcnZpY2VzLm1hbmFnZXIuQmxvYkluZm8SNQoNcmVsYXRlZF9ibG9icxgCIAMoCzIeLmJsb2JzZXJ2aWNlcy5tYW5hZ2VyLkJsb2JJbmZvEjUKCWxvY2F0aW9ucxgDIAMoCzIiLmJsb2JzZXJ2aWNlcy5tYW5hZ2VyLkJsb2JMb2NhdGlvbhI3CgpvcGVyYXRpb25zGAQgAygLMiMuYmxvYnNlcnZpY2VzLm1hbmFnZXIuQmxvYk9wZXJhdGlvbhIrCgphdHRyaWJ1dGVzGA8gASgLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdBIpCghtZXRhZGF0YRgOIAEoCzIXLmdvb2dsZS5wcm90b2J1Zi5TdHJ1Y3QixgEKHkdldE11bHRpcGxlQmxvYlJlZlJlc3BvbnNlSXRlbRIRCgluYW1lc3BhY2UYASACKAkSCwoDa2V5GAIgAigJEiwKBGJsb2IYAyACKAsyHi5ibG9ic2VydmljZXMubWFuYWdlci5CbG9iSW5mbxIrCgphdHRyaWJ1dGVzGA8gASgLMhcuZ29vZ2xlLnByb3RvYnVmLlN0cnVjdBIpCghtZXRhZGF0YRgOIAEoCzIXLmdvb2dsZS5wcm90b2J1Zi5TdHJ1Y3QiegobR2V0QmxvYlJlZnNCeVByZWZpeFJlc3BvbnNlEkIKBHJlZnMYASADKAsyNC5ibG9ic2VydmljZXMubWFuYWdlci5HZXRNdWx0aXBsZUJsb2JSZWZSZXNwb25zZUl0ZW0SFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJIrAEChFQdXRCbG9iUmVmUmVxdWVzdBJIChJ1bnNhZmVfc2V0X2Jsb2JfaWQYASABKAsyKi5ibG9ic2VydmljZXMubWFuYWdlci5QdXRCbG9iUmVmV2l0aEJsb2JJZEgAEkoKD3Vuc2FmZV9uZXdfYmxvYhgCIAEoCzIvLmJsb2JzZXJ2aWNlcy5tYW5hZ2VyLlB1dEJsb2JSZWZXaXRoTmV3QmxvYkluZm9IABJGCg5mcm9tX290aGVyX3JlZhgDIAEoCzIsLmJsb2JzZXJ2aWNlcy5tYW5hZ2VyLlB1dEJsb2JSZWZGcm9tT3RoZXJSZWZIABJECg9mcm9tX2Jsb2Jfc2xpY2UYBCABKAsyKS5ibG9ic2VydmljZXMubWFuYWdlci5QdXRCbG9iUmVmRnJvbVNsaWNlSAASTAoTZnJvbV9ibG9iX3RyYW5zZm9ybRgFIAEoCzItLmJsb2JzZXJ2aWNlcy5tYW5hZ2VyLlB1dEJsb2JSZWZGcm9tVHJhbnNmb3JtSAASRgoQZnJvbV9ibG9iX2NvbmNhdBgGIAEoCzIqLmJsb2JzZXJ2aWNlcy5tYW5hZ2VyLlB1dEJsb2JSZWZGcm9tQ29uY2F0SAASKwoKYXR0cmlidXRlcxgPIAEoCzIXLmdvb2dsZS5wcm90b2J1Zi5TdHJ1Y3QSKQoIbWV0YWRhdGEYDiABKAsyFy5nb29nbGUucHJvdG9idWYuU3RydWN0QgkKB2NvbnRlbnQiJwoUUHV0QmxvYlJlZldpdGhCbG9iSWQSDwoHYmxvYl9pZBgBIAIoDCJ6ChlQdXRCbG9iUmVmV2l0aE5ld0Jsb2JJbmZvEgwKBHNpemUYAiACKAQSLQoGaGFzaGVzGAMgAigLMh0uYmxvYnNlcnZpY2VzLmNvcmUuQmxvYkhhc2hlcxIPCgdzdG9yYWdlGAQgAigJEg8KB2FkZHJlc3MYBSACKAkiUgoWUHV0QmxvYlJlZkZyb21PdGhlclJlZhIYChBleHBlY3RlZF9ibG9iX2lkGAEgASgMEhEKCW5hbWVzcGFjZRgCIAIoCRILCgNrZXkYAyACKAkimgEKE1B1dEJsb2JSZWZGcm9tU2xpY2USNwoGc291cmNlGAEgAigLMicuYmxvYnNlcnZpY2VzLm1hbmFnZXIuUHV0QmxvYlJlZlJlcXVlc3QSDQoFc3RhcnQYAiACKAQSDAoEc2l6ZRgDIAIoBBItCgZoYXNoZXMYBCACKAsyHS5ibG9ic2VydmljZXMuY29yZS5CbG9iSGFzaGVzIsUBChdQdXRCbG9iUmVmRnJvbVRyYW5zZm9ybRI3CgZzb3VyY2UYASACKAsyJy5ibG9ic2VydmljZXMubWFuYWdlci5QdXRCbG9iUmVmUmVxdWVzdBI0Cgl0cmFuc2Zvcm0YAiACKAsyIS5ibG9ic2VydmljZXMudHJhbnNmb3JtLlRyYW5zZm9ybRIMCgRzaXplGAMgAigEEi0KBmhhc2hlcxgEIAIoCzIdLmJsb2JzZXJ2aWNlcy5jb3JlLkJsb2JIYXNoZXMifwoUUHV0QmxvYlJlZkZyb21Db25jYXQSOAoHc291cmNlcxgBIAMoCzInLmJsb2JzZXJ2aWNlcy5tYW5hZ2VyLlB1dEJsb2JSZWZSZXF1ZXN0Ei0KBmhhc2hlcxgDIAIoCzIdLmJsb2JzZXJ2aWNlcy5jb3JlLkJsb2JIYXNoZXM", [file_core, file_transform, file_google_protobuf_struct]);
 
 /**
  * @generated from message blobservices.manager.BlobInfo
@@ -210,6 +210,67 @@ export const GetBlobRefResponseSchema: GenMessage<GetBlobRefResponse> = /*@__PUR
   messageDesc(file_manager, 5);
 
 /**
+ * @generated from message blobservices.manager.GetMultipleBlobRefResponseItem
+ */
+export type GetMultipleBlobRefResponseItem = Message<"blobservices.manager.GetMultipleBlobRefResponseItem"> & {
+  /**
+   * @generated from field: required string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: required string key = 2;
+   */
+  key: string;
+
+  /**
+   * 指定された blob の情報 (マージされた場合はマージ後)
+   *
+   * @generated from field: required blobservices.manager.BlobInfo blob = 3;
+   */
+  blob?: BlobInfo | undefined;
+
+  /**
+   * @generated from field: optional google.protobuf.Struct attributes = 15;
+   */
+  attributes?: JsonObject | undefined;
+
+  /**
+   * @generated from field: optional google.protobuf.Struct metadata = 14;
+   */
+  metadata?: JsonObject | undefined;
+};
+
+/**
+ * Describes the message blobservices.manager.GetMultipleBlobRefResponseItem.
+ * Use `create(GetMultipleBlobRefResponseItemSchema)` to create a new message.
+ */
+export const GetMultipleBlobRefResponseItemSchema: GenMessage<GetMultipleBlobRefResponseItem> = /*@__PURE__*/
+  messageDesc(file_manager, 6);
+
+/**
+ * @generated from message blobservices.manager.GetBlobRefsByPrefixResponse
+ */
+export type GetBlobRefsByPrefixResponse = Message<"blobservices.manager.GetBlobRefsByPrefixResponse"> & {
+  /**
+   * @generated from field: repeated blobservices.manager.GetMultipleBlobRefResponseItem refs = 1;
+   */
+  refs: GetMultipleBlobRefResponseItem[];
+
+  /**
+   * @generated from field: optional string next_page_token = 2;
+   */
+  nextPageToken: string;
+};
+
+/**
+ * Describes the message blobservices.manager.GetBlobRefsByPrefixResponse.
+ * Use `create(GetBlobRefsByPrefixResponseSchema)` to create a new message.
+ */
+export const GetBlobRefsByPrefixResponseSchema: GenMessage<GetBlobRefsByPrefixResponse> = /*@__PURE__*/
+  messageDesc(file_manager, 7);
+
+/**
  * @generated from message blobservices.manager.PutBlobRefRequest
  */
 export type PutBlobRefRequest = Message<"blobservices.manager.PutBlobRefRequest"> & {
@@ -276,7 +337,7 @@ export type PutBlobRefRequest = Message<"blobservices.manager.PutBlobRefRequest"
  * Use `create(PutBlobRefRequestSchema)` to create a new message.
  */
 export const PutBlobRefRequestSchema: GenMessage<PutBlobRefRequest> = /*@__PURE__*/
-  messageDesc(file_manager, 6);
+  messageDesc(file_manager, 8);
 
 /**
  * @generated from message blobservices.manager.PutBlobRefWithBlobId
@@ -293,7 +354,7 @@ export type PutBlobRefWithBlobId = Message<"blobservices.manager.PutBlobRefWithB
  * Use `create(PutBlobRefWithBlobIdSchema)` to create a new message.
  */
 export const PutBlobRefWithBlobIdSchema: GenMessage<PutBlobRefWithBlobId> = /*@__PURE__*/
-  messageDesc(file_manager, 7);
+  messageDesc(file_manager, 9);
 
 /**
  * @generated from message blobservices.manager.PutBlobRefWithNewBlobInfo
@@ -325,7 +386,7 @@ export type PutBlobRefWithNewBlobInfo = Message<"blobservices.manager.PutBlobRef
  * Use `create(PutBlobRefWithNewBlobInfoSchema)` to create a new message.
  */
 export const PutBlobRefWithNewBlobInfoSchema: GenMessage<PutBlobRefWithNewBlobInfo> = /*@__PURE__*/
-  messageDesc(file_manager, 8);
+  messageDesc(file_manager, 10);
 
 /**
  * @generated from message blobservices.manager.PutBlobRefFromOtherRef
@@ -354,7 +415,7 @@ export type PutBlobRefFromOtherRef = Message<"blobservices.manager.PutBlobRefFro
  * Use `create(PutBlobRefFromOtherRefSchema)` to create a new message.
  */
 export const PutBlobRefFromOtherRefSchema: GenMessage<PutBlobRefFromOtherRef> = /*@__PURE__*/
-  messageDesc(file_manager, 9);
+  messageDesc(file_manager, 11);
 
 /**
  * @generated from message blobservices.manager.PutBlobRefFromSlice
@@ -386,7 +447,7 @@ export type PutBlobRefFromSlice = Message<"blobservices.manager.PutBlobRefFromSl
  * Use `create(PutBlobRefFromSliceSchema)` to create a new message.
  */
 export const PutBlobRefFromSliceSchema: GenMessage<PutBlobRefFromSlice> = /*@__PURE__*/
-  messageDesc(file_manager, 10);
+  messageDesc(file_manager, 12);
 
 /**
  * @generated from message blobservices.manager.PutBlobRefFromTransform
@@ -418,7 +479,7 @@ export type PutBlobRefFromTransform = Message<"blobservices.manager.PutBlobRefFr
  * Use `create(PutBlobRefFromTransformSchema)` to create a new message.
  */
 export const PutBlobRefFromTransformSchema: GenMessage<PutBlobRefFromTransform> = /*@__PURE__*/
-  messageDesc(file_manager, 11);
+  messageDesc(file_manager, 13);
 
 /**
  * @generated from message blobservices.manager.PutBlobRefFromConcat
@@ -440,5 +501,5 @@ export type PutBlobRefFromConcat = Message<"blobservices.manager.PutBlobRefFromC
  * Use `create(PutBlobRefFromConcatSchema)` to create a new message.
  */
 export const PutBlobRefFromConcatSchema: GenMessage<PutBlobRefFromConcat> = /*@__PURE__*/
-  messageDesc(file_manager, 12);
+  messageDesc(file_manager, 14);
 
