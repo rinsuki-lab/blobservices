@@ -37,6 +37,10 @@ async fn main() {
             "/v1/refs/{namespace}/{*key}",
             get(handlers::v1::get_blob_ref).put(handlers::v1::put_blob_ref),
         )
+        .route(
+            "/v1/refs.by_prefix/{namespace}/{*prefix}",
+            get(handlers::v1::get_blob_refs_by_prefix),
+        )
         .route("/v1/storages/{storage}/start_upload", post(|| async {}))
         .with_state(state);
 
