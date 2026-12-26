@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use axum::{
     body::Body,
-    extract::{Path, State},
+    extract::{Path, Query, State},
     response::{IntoResponse, Response},
 };
 use blobservices_core::proto::{self};
@@ -14,20 +14,35 @@ use tokio::sync::Mutex;
 
 use crate::{NamespaceAndKey, state::AppState};
 
+#[derive(serde::Deserialize)]
+pub struct UploadQuery {
+    store: Option<String>,
+}
+
 pub async fn put_blob_content_by_ref(
     State(state): State<AppState>,
     Path(nk): Path<NamespaceAndKey>,
+    Query(query): Query<UploadQuery>,
     body: Body,
 ) -> Result<(), Response> {
+    let stores = &state.config.stores;
+    let store_configs = if let Some(store_id) = query.store {
+        let store = stores
+            .get_key_value(&store_id)
+            .filter(|(_, config)| config.can_write)
+            .ok_or_else(|| StatusCode::BAD_REQUEST.into_response())?;
+        vec![store]
+    } else {
+        let mut writable = stores
+            .iter()
+            .filter(|(_, config)| config.can_write)
+            .collect::<Vec<_>>();
+        writable.sort_by_key(|(_, config)| config.priority);
+        writable
+    };
+
     let size = body.size_hint().exact();
     let body = Arc::new(Mutex::new(Some(body)));
-    let mut store_configs = state
-        .config
-        .stores
-        .iter()
-        .filter(|x| x.1.can_write)
-        .collect::<Vec<_>>();
-    store_configs.sort_by_key(|x| x.1.priority);
 
     let mut upload_result = None;
 

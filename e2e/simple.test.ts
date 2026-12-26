@@ -20,6 +20,30 @@ test("simple upload & download", async ({request}) => {
     expect(await downloadRes.text()).toStrictEqual(data)
 })
 
+test("upload to a specific store", async ({request}) => {
+    const key = "specific-store"
+    await request.put(`${URLS.blobgateway}/v1/content/by-ref/${namespace}/${key}`, {
+        params: { store: "secondary" },
+        data: crypto.randomUUID(),
+        failOnStatusCode: true,
+    })
+
+    const ref = await request.get(`${URLS.blobmanager}/v1/refs/${namespace}/${key}`, {
+        failOnStatusCode: true,
+    })
+    expect((await ref.json()).locations).toMatchObject([{ storage: "secondary" }])
+})
+
+for (const store of ["missing", "readonly"]) {
+    test(`reject upload to ${store} store`, async ({request}) => {
+        const res = await request.put(`${URLS.blobgateway}/v1/content/by-ref/${namespace}/reject-${store}`, {
+            params: { store },
+            data: "hello, world!",
+        })
+        expect(res.status()).toBe(400)
+    })
+}
+
 test("range on an empty blob", async ({request}) => {
     const url = `${URLS.blobgateway}/v1/content/by-ref/${namespace}/empty`
     await request.put(url, { data: Buffer.alloc(0), failOnStatusCode: true })

@@ -8,6 +8,18 @@
             "priority": 1,
             "can_read": true,
             "can_write": true
+        },
+        "secondary": {
+            "url": "http://localhost:3002",
+            "priority": 2,
+            "can_read": true,
+            "can_write": true
+        },
+        "readonly": {
+            "url": "http://localhost:3002",
+            "priority": 3,
+            "can_read": true,
+            "can_write": false
         }
     }
 }
